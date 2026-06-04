@@ -114,11 +114,11 @@ export default function KelolaSertifikat({ activity, participants }: Props) {
                                 <tr key={participant.user_id} className="hover:bg-gray-50 transition-colors">
                                     <td className="px-6 py-4">
                                         <div className="flex items-center gap-3">
-                                            <div className="flex size-10 items-center justify-center rounded-full bg-[#EEF1FA] text-[#2F3E8F] font-bold text-xs">
+                                            <Link href={route('profil.index', participant.user_id)} className="flex size-10 items-center justify-center rounded-full bg-[#EEF1FA] text-[#2F3E8F] font-bold text-xs hover:opacity-90 transition-opacity">
                                                 {getInitials(participant.name)}
-                                            </div>
+                                            </Link>
                                             <div>
-                                                <p className="font-bold text-gray-900">{participant.name}</p>
+                                                <Link href={route('profil.index', participant.user_id)} className="font-bold text-gray-900 hover:underline block">{participant.name}</Link>
                                                 <p className="text-xs text-gray-500">{participant.email}</p>
                                             </div>
                                         </div>

@@ -33,6 +33,9 @@ class User extends Authenticatable
         'location',
         'skills',
         'interests',
+        'experience',
+        'education',
+        'external_certificates',
         'profile_pic',
         'is_active',
     ];
@@ -58,6 +61,9 @@ class User extends Authenticatable
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'is_active' => 'boolean',
+            'experience' => 'array',
+            'education' => 'array',
+            'external_certificates' => 'array',
         ];
     }
 

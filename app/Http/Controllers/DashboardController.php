@@ -12,6 +12,7 @@ use App\Models\InisiatorRequest;
 use App\Models\TeamApplication;
 use App\Models\TeamRecruitment;
 use App\Models\User;
+use App\Notifications\ActivityReportUpdated;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -65,7 +66,7 @@ class DashboardController extends Controller
                 // Fetch recent applications for the activity feed
                 'recentApplications' => TeamApplication::where('applicant_id', $user->id)
                     ->with('recruitment.activity:id,title')
-                    ->latest()
+                    ->latest('applied_at')
                     ->take(5)
                     ->get()
                     ->map(function ($app) {
@@ -74,14 +75,14 @@ class DashboardController extends Controller
                             'type' => 'team_application',
                             'title' => 'Melamar tim: '.($app->recruitment->activity->title ?? 'Kegiatan'),
                             'status' => $app->status,
-                            'time' => $app->created_at->diffForHumans(),
+                            'time' => $app->applied_at->diffForHumans(),
                         ];
                     }),
 
                 // Fetch recent registrations
                 'recentRegistrations' => ActivityRegistration::where('user_id', $user->id)
                     ->with('activity:id,title')
-                    ->latest()
+                    ->latest('registered_at')
                     ->take(5)
                     ->get()
                     ->map(function ($reg) {
@@ -90,7 +91,7 @@ class DashboardController extends Controller
                             'type' => 'event_registration',
                             'title' => 'Mendaftar kegiatan: '.($reg->activity->title ?? 'Kegiatan'),
                             'status' => 'registered',
-                            'time' => $reg->created_at->diffForHumans(),
+                            'time' => $reg->registered_at->diffForHumans(),
                         ];
                     }),
             ];
@@ -234,6 +235,8 @@ class DashboardController extends Controller
         ]);
 
         $report->update($request->only(['status', 'admin_note']));
+
+        $report->reporter->notify(new ActivityReportUpdated($report));
 
         return back()->with('success', 'Laporan berhasil diproses.');
     }

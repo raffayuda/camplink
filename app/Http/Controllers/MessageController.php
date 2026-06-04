@@ -3,7 +3,6 @@
 namespace App\Http\Controllers;
 
 use App\Models\Conversation;
-use App\Models\Message;
 use App\Models\TeamRecruitment;
 use App\Models\User;
 use Illuminate\Http\Request;
@@ -106,6 +105,7 @@ class MessageController extends Controller
                     'id' => $conversation->id,
                     'title' => $otherUser->name,
                     'type' => 'direct',
+                    'other_user_id' => $otherUser->id,
                 ];
             }
 

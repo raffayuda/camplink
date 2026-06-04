@@ -63,6 +63,8 @@ export default function CampLinkLayout({ children }: CampLinkLayoutProps) {
 
     const notifications = (auth?.user?.notifications as Record<string, unknown>[]) || [];
     const unreadCount = (auth?.user?.unread_notifications_count as number) || 0;
+    const unreadMessagesCount = (auth?.user?.unread_messages_count as number) || 0;
+    const pendingInisiatorsCount = (auth?.user?.pending_inisiators_count as number) || 0;
 
     const isAdmin = auth?.user?.role === 'admin';
 
@@ -80,7 +82,7 @@ export default function CampLinkLayout({ children }: CampLinkLayoutProps) {
             label: 'LAYANAN',
             items: [
                 { title: 'Tim Saya', href: '/tim', icon: Users },
-                { title: 'Pesan', href: '/pesan', icon: MessageSquare, badge: unreadCount },
+                { title: 'Pesan', href: '/pesan', icon: MessageSquare, badge: unreadMessagesCount },
                 { title: 'Bookmarks', href: '/kegiatan?tab=saved', icon: Bookmark },
             ]
         }
@@ -90,7 +92,7 @@ export default function CampLinkLayout({ children }: CampLinkLayoutProps) {
         navGroups.push({
             label: 'ADMINISTRATOR',
             items: [
-                { title: 'Verifikasi Inisiator', href: '/admin/inisiator-requests', icon: ShieldAlert },
+                { title: 'Verifikasi Inisiator', href: '/admin/inisiator-requests', icon: ShieldAlert, badge: pendingInisiatorsCount },
             ]
         });
     }
@@ -133,7 +135,7 @@ export default function CampLinkLayout({ children }: CampLinkLayoutProps) {
                         {/* Sidebar Header - Brand Logo */}
                         <SidebarHeader className="p-4 border-b border-[#F0F0F0] flex items-center justify-center group-data-[state=expanded]:justify-start group-data-[state=expanded]:px-6 h-16 transition-all">
                             <Link href="/beranda" className="transition-opacity active:scale-[0.98]">
-                                <CampLinkLogo compact={true} textClassName="group-data-[state=collapsed]:hidden font-bold tracking-tight text-[#111111]" />
+                                <CampLinkLogo compact={false} textClassName="group-data-[state=collapsed]:hidden font-bold tracking-tight text-[#111111]" />
                             </Link>
                         </SidebarHeader>
 

@@ -1,6 +1,6 @@
 import CampLinkLayout from '@/layouts/camplink-layout';
 import { Head, Link, usePage, useForm, router } from '@inertiajs/react';
-import { ArrowLeft, MapPin, Calendar, Clock, Mail, Users, Plus, Trash2, X, MessageSquare, CheckCircle2, Bookmark, Star, ShieldCheck, Edit, Award, Download } from 'lucide-react';
+import { ArrowLeft, MapPin, Calendar, Clock, Mail, Users, Plus, Trash2, X, MessageSquare, CheckCircle2, Bookmark, Star, ShieldCheck, Edit, Award, Download, Flag } from 'lucide-react';
 import { useState, FormEventHandler } from 'react';
 
 interface Category {
@@ -61,6 +61,7 @@ interface Props {
         averageRating: number;
         totalReviews: number;
     };
+    participants?: Array<{ id: number; name: string; email: string }>;
 }
 
 function CategoryBadge({ category }: { category: string }) {
@@ -90,7 +91,7 @@ const formatDate = (dateString: string | null) => {
 
 const FALLBACK_IMAGE = 'https://images.unsplash.com/photo-1552664730-d307ca884978?w=600&h=300&fit=crop&auto=format';
 
-export default function KegiatanDetail({ activity, userApplication, userRegistration, isBookmarked, userReview, userCertificate, stats }: Props) {
+export default function KegiatanDetail({ activity, userApplication, userRegistration, isBookmarked, userReview, userCertificate, stats, participants = [] }: Props) {
     const { auth } = usePage().props as any;
     const currentUser = auth?.user;
     const isCreator = currentUser?.id === activity.creator_id;
@@ -99,6 +100,9 @@ export default function KegiatanDetail({ activity, userApplication, userRegistra
     const [showCreateModal, setShowCreateModal] = useState(false);
     const [showApplyModal, setShowApplyModal] = useState(false);
     const [showReviewModal, setShowReviewModal] = useState(false);
+    const [showReportModal, setShowReportModal] = useState(false);
+    const [showSuccessAlert, setShowSuccessAlert] = useState(false);
+    const [successMessage, setSuccessMessage] = useState('');
 
     // Form for reviews
     const { data: reviewData, setData: setReviewData, post: postReview, processing: reviewProcessing, errors: reviewErrors, reset: resetReview } = useForm({
@@ -113,6 +117,25 @@ export default function KegiatanDetail({ activity, userApplication, userRegistra
             onSuccess: () => {
                 setShowReviewModal(false);
                 resetReview();
+            },
+        });
+    };
+
+    // Form for reports
+    const { data: reportData, setData: setReportData, post: postReport, processing: reportProcessing, errors: reportErrors, reset: resetReport } = useForm({
+        reason: 'fake',
+        details: '',
+    });
+
+    const handleReportSubmit: FormEventHandler = (e) => {
+        e.preventDefault();
+        postReport(`/kegiatan/${activity.id}/report`, {
+            onSuccess: () => {
+                setShowReportModal(false);
+                setShowSuccessAlert(true);
+                setSuccessMessage('Laporan Anda telah berhasil dikirim dan akan segera ditinjau oleh admin.');
+                resetReport();
+                setTimeout(() => setShowSuccessAlert(false), 5000);
             },
         });
     };
@@ -169,6 +192,18 @@ export default function KegiatanDetail({ activity, userApplication, userRegistra
                 </Link>
             </div>
 
+            {showSuccessAlert && (
+                <div className="mb-4 flex items-center justify-between rounded-xl border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-700 animate-in fade-in slide-in-from-top-2">
+                    <div className="flex items-center gap-2">
+                        <CheckCircle2 className="size-4 shrink-0 text-green-600" />
+                        <span>{successMessage}</span>
+                    </div>
+                    <button onClick={() => setShowSuccessAlert(false)} className="text-green-500 hover:text-green-700">
+                        <X className="size-4" />
+                    </button>
+                </div>
+            )}
+
             <div className="grid gap-6 lg:grid-cols-3">
                 {/* Main Content */}
                 <div className="lg:col-span-2 space-y-6">
@@ -177,20 +212,32 @@ export default function KegiatanDetail({ activity, userApplication, userRegistra
                         <div className="mb-3 flex items-start justify-between gap-4">
                             <h1 className="text-2xl font-bold text-gray-900">{activity.title}</h1>
                             {currentUser && (
-                                <button
-                                    onClick={(e) => {
-                                        e.preventDefault();
-                                        router.post(route('kegiatan.bookmark.toggle', activity.id), {}, { preserveScroll: true });
-                                    }}
-                                    className={`shrink-0 rounded-lg p-2.5 transition-colors border shadow-sm flex items-center justify-center ${
-                                        isBookmarked 
-                                            ? 'bg-blue-50 border-[#2F3E8F]/20 text-[#2F3E8F] hover:bg-blue-100' 
-                                            : 'bg-white border-gray-200 text-gray-400 hover:text-gray-600 hover:bg-gray-50'
-                                    }`}
-                                    title={isBookmarked ? "Hapus dari Simpanan" : "Simpan Kegiatan"}
-                                >
-                                    <Bookmark className={`size-5 ${isBookmarked ? 'fill-current' : ''}`} />
-                                </button>
+                                <div className="flex items-center gap-2 shrink-0">
+                                    <button
+                                        onClick={(e) => {
+                                            e.preventDefault();
+                                            router.post(route('kegiatan.bookmark.toggle', activity.id), {}, { preserveScroll: true });
+                                        }}
+                                        className={`rounded-lg p-2.5 transition-colors border shadow-sm flex items-center justify-center ${
+                                            isBookmarked 
+                                                ? 'bg-blue-50 border-[#2F3E8F]/20 text-[#2F3E8F] hover:bg-blue-100' 
+                                                : 'bg-white border-gray-200 text-gray-400 hover:text-gray-600 hover:bg-gray-50'
+                                        }`}
+                                        title={isBookmarked ? "Hapus dari Simpanan" : "Simpan Kegiatan"}
+                                    >
+                                        <Bookmark className={`size-5 ${isBookmarked ? 'fill-current' : ''}`} />
+                                    </button>
+
+                                    {!isCreator && (
+                                        <button
+                                            onClick={() => setShowReportModal(true)}
+                                            className="rounded-lg p-2.5 transition-colors border border-gray-200 bg-white text-gray-400 hover:text-red-600 hover:bg-red-50 shadow-sm flex items-center justify-center"
+                                            title="Laporkan Kegiatan"
+                                        >
+                                            <Flag className="size-5" />
+                                        </button>
+                                    )}
+                                </div>
                             )}
                         </div>
                         <div className="mb-4">
@@ -198,7 +245,9 @@ export default function KegiatanDetail({ activity, userApplication, userRegistra
                         </div>
                         <div className="flex items-center gap-2 text-sm text-gray-600">
                             <span>Diselenggarakan oleh</span>
-                            <span className="font-semibold text-gray-900">{activity.creator?.name ?? 'Anonim'}</span>
+                            <Link href={route('profil.index', activity.creator_id)} className="font-semibold text-gray-900 hover:underline">
+                                {activity.creator?.name ?? 'Anonim'}
+                            </Link>
                         </div>
                     </div>
 
@@ -433,13 +482,15 @@ export default function KegiatanDetail({ activity, userApplication, userRegistra
                     <div className="rounded-xl border border-gray-200 bg-white p-5">
                         <h2 className="mb-3 text-sm font-semibold text-gray-900">Pembuat Kegiatan</h2>
                         <div className="flex items-center gap-3">
-                            <div className="flex size-10 items-center justify-center rounded-full bg-[#2F3E8F]">
-                                <span className="text-sm font-semibold text-white">
+                            <Link href={route('profil.index', activity.creator_id)} className="flex size-10 items-center justify-center rounded-full bg-[#2F3E8F] text-white hover:opacity-90 transition-opacity">
+                                <span className="text-sm font-semibold">
                                     {activity.creator?.name ? activity.creator.name.substring(0, 2).toUpperCase() : 'U'}
                                 </span>
-                            </div>
+                            </Link>
                             <div>
-                                <p className="text-sm font-semibold text-gray-900">{activity.creator?.name ?? 'Anonim'}</p>
+                                <Link href={route('profil.index', activity.creator_id)} className="text-sm font-semibold text-gray-900 hover:underline block">
+                                    {activity.creator?.name ?? 'Anonim'}
+                                </Link>
                                 <p className="text-xs text-gray-500">Mahasiswa</p>
                             </div>
                         </div>
@@ -464,13 +515,25 @@ export default function KegiatanDetail({ activity, userApplication, userRegistra
                         )}
 
                         {!isCreator && (
-                            <button 
-                                onClick={() => router.post('/pesan/mulai', { user_id: activity.creator_id })} 
-                                className="mt-4 w-full flex items-center justify-center gap-2 rounded-lg border border-[#2F3E8F]/20 bg-[#2F3E8F]/5 text-[#2F3E8F] px-4 py-2 text-sm font-medium hover:bg-[#2F3E8F]/10 transition-colors"
-                            >
-                                <MessageSquare className="size-4" />
-                                Kirim Pesan
-                            </button>
+                            <>
+                                <button 
+                                    onClick={() => router.post('/pesan/mulai', { user_id: activity.creator_id })} 
+                                    className="mt-4 w-full flex items-center justify-center gap-2 rounded-lg border border-[#2F3E8F]/20 bg-[#2F3E8F]/5 text-[#2F3E8F] px-4 py-2 text-sm font-medium hover:bg-[#2F3E8F]/10 transition-colors"
+                                >
+                                    <MessageSquare className="size-4" />
+                                    Kirim Pesan
+                                </button>
+
+                                {currentUser && (
+                                    <button 
+                                        onClick={() => setShowReportModal(true)}
+                                        className="mt-2 w-full flex items-center justify-center gap-2 rounded-lg border border-red-200 bg-red-50/50 text-red-600 px-4 py-2 text-sm font-medium hover:bg-red-50 transition-colors"
+                                    >
+                                        <Flag className="size-4" />
+                                        Laporkan Kegiatan
+                                    </button>
+                                )}
+                            </>
                         )}
                         
                         {(isCreator || (userApplication && userApplication.status === 'accepted')) && activity.recruitment && (
@@ -483,6 +546,37 @@ export default function KegiatanDetail({ activity, userApplication, userRegistra
                             </Link>
                         )}
                     </div>
+
+                    {/* Participants List */}
+                    {activity.has_participants && (
+                        <div className="rounded-xl border border-gray-200 bg-white p-5">
+                            <h2 className="mb-3 text-sm font-semibold text-[#111111]">
+                                Peserta Terdaftar ({participants.length})
+                            </h2>
+                            {participants.length === 0 ? (
+                                <p className="text-xs text-gray-500 italic py-2">Belum ada peserta yang mendaftar.</p>
+                            ) : (
+                                <div className="space-y-3 max-h-60 overflow-y-auto pr-1">
+                                    {participants.map((p) => (
+                                        <div key={p.id} className="flex items-center gap-3">
+                                            <div className="flex size-8 shrink-0 items-center justify-center rounded-full bg-[#EEF1FA] text-[#2F3E8F] font-bold text-xs">
+                                                {p.name.substring(0, 2).toUpperCase()}
+                                            </div>
+                                            <div className="min-w-0 flex-1">
+                                                <Link 
+                                                    href={route('profil.index', p.id)} 
+                                                    className="block text-xs font-semibold text-gray-900 hover:underline truncate"
+                                                >
+                                                    {p.name}
+                                                </Link>
+                                                <p className="text-[10px] text-gray-500 truncate">{p.email}</p>
+                                            </div>
+                                        </div>
+                                    ))}
+                                </div>
+                            )}
+                        </div>
+                    )}
                 </div>
             </div>
 
@@ -673,6 +767,75 @@ export default function KegiatanDetail({ activity, userApplication, userRegistra
                             <button type="submit" disabled={reviewProcessing} className="mt-4 w-full rounded-lg bg-[#2F3E8F] px-4 py-3 text-sm font-semibold text-white hover:bg-[#243070] transition-colors disabled:opacity-50">
                                 {reviewProcessing ? 'Mengirim...' : 'Kirim Ulasan'}
                             </button>
+                        </form>
+                    </div>
+                </div>
+            )}
+
+            {/* Report Modal */}
+            {showReportModal && (
+                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+                    <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl animate-in fade-in zoom-in-95 duration-200">
+                        <div className="mb-5 flex items-center justify-between">
+                            <h2 className="text-xl font-bold text-gray-900 flex items-center gap-2">
+                                <Flag className="size-5 text-red-600 shrink-0" />
+                                Laporkan Kegiatan
+                            </h2>
+                            <button onClick={() => setShowReportModal(false)} className="text-gray-400 hover:text-gray-600 transition-colors">
+                                <X className="size-5" />
+                            </button>
+                        </div>
+
+                        <form onSubmit={handleReportSubmit} className="space-y-4">
+                            <p className="text-sm text-gray-500">
+                                Apakah menurut Anda kegiatan ini melanggar ketentuan, palsu, duplikat, atau memiliki informasi yang salah? Silakan laporkan di bawah ini. Laporan Anda akan ditinjau oleh tim admin.
+                            </p>
+
+                            <div>
+                                <label className="mb-1.5 block text-sm font-semibold text-gray-700">Alasan Laporan</label>
+                                <select
+                                    value={reportData.reason}
+                                    onChange={(e) => setReportData('reason', e.target.value)}
+                                    className="block w-full rounded-lg border border-gray-300 px-4 py-2.5 text-sm outline-none transition-all focus:border-red-500 focus:ring-2 focus:ring-red-500/20"
+                                    required
+                                >
+                                    <option value="fake">Kegiatan Palsu / Penipuan</option>
+                                    <option value="duplicate">Kegiatan Duplikat</option>
+                                    <option value="wrong_info">Informasi Salah / Keliru</option>
+                                    <option value="other">Lainnya</option>
+                                </select>
+                                {reportErrors.reason && <p className="mt-1 text-xs text-red-500">{reportErrors.reason}</p>}
+                            </div>
+
+                            <div>
+                                <label className="mb-1.5 block text-sm font-semibold text-gray-700">Detail Laporan (Opsional)</label>
+                                <textarea
+                                    rows={4}
+                                    value={reportData.details}
+                                    onChange={(e) => setReportData('details', e.target.value)}
+                                    className="block w-full rounded-lg border border-gray-300 px-4 py-2.5 text-sm outline-none transition-all focus:border-red-500 focus:ring-2 focus:ring-red-500/20"
+                                    placeholder="Jelaskan detail laporan Anda secara singkat (maksimal 500 karakter)..."
+                                    maxLength={500}
+                                />
+                                {reportErrors.details && <p className="mt-1 text-xs text-red-500">{reportErrors.details}</p>}
+                            </div>
+
+                            <div className="flex gap-3 pt-2">
+                                <button
+                                    type="button"
+                                    onClick={() => setShowReportModal(false)}
+                                    className="flex-1 rounded-lg border border-gray-200 bg-white px-4 py-2.5 text-sm font-semibold text-gray-700 hover:bg-gray-50 transition-colors"
+                                >
+                                    Batal
+                                </button>
+                                <button
+                                    type="submit"
+                                    disabled={reportProcessing}
+                                    className="flex-1 rounded-lg bg-red-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-red-700 transition-colors disabled:opacity-50 flex items-center justify-center gap-1.5"
+                                >
+                                    {reportProcessing ? 'Mengirim...' : 'Kirim Laporan'}
+                                </button>
+                            </div>
                         </form>
                     </div>
                 </div>

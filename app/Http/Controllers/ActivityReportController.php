@@ -14,6 +14,10 @@ class ActivityReportController extends Controller
      */
     public function store(Request $request, Activity $activity): RedirectResponse
     {
+        if ($activity->creator_id === auth()->id()) {
+            return back()->with('error', 'Anda tidak dapat melaporkan kegiatan Anda sendiri.');
+        }
+
         $validated = $request->validate([
             'reason' => 'required|in:fake,duplicate,wrong_info,other',
             'details' => 'nullable|string|max:500',

@@ -1,6 +1,6 @@
 import CampLinkLayout from '@/layouts/camplink-layout';
 import { type SharedData } from '@/types';
-import { Head, router, usePage, usePoll } from '@inertiajs/react';
+import { Head, Link, router, usePage, usePoll } from '@inertiajs/react';
 import { Send, Search, MessageSquare, Users, User, Loader2 } from 'lucide-react';
 import { useState, useRef, useEffect } from 'react';
 
@@ -45,8 +45,10 @@ export default function Pesan() {
     const searchTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
     // Inertia v2 Polling for realtime updates
-    usePoll(3000, {
+    usePoll(1500, {
         only: ['conversations', 'messages', 'activeConversation'],
+    }, {
+        keepAlive: true,
     });
 
     const scrollToBottom = () => {
@@ -160,19 +162,29 @@ export default function Pesan() {
                             <div className="border-b border-gray-100 pb-2 mb-2">
                                 <p className="px-4 py-2 text-xs font-bold uppercase tracking-wider text-gray-400">Pengguna (Global)</p>
                                 {searchResults.map((user) => (
-                                    <button
+                                    <div
                                         key={user.id}
-                                        onClick={() => startConversation(user.id)}
-                                        className="flex w-full items-center gap-3 px-4 py-2 hover:bg-gray-50 transition-colors text-left"
+                                        className="flex w-full items-center justify-between gap-2 px-4 py-2 hover:bg-gray-50 transition-colors"
                                     >
-                                        <div className="flex size-8 shrink-0 items-center justify-center rounded-full bg-indigo-50 text-indigo-700 text-xs font-semibold">
-                                            {getInitials(user.name)}
-                                        </div>
-                                        <div className="flex-1 min-w-0">
-                                            <p className="text-sm font-bold text-gray-900 truncate">{user.name}</p>
-                                            <p className="text-[10px] text-gray-500 truncate">@{user.username}</p>
-                                        </div>
-                                    </button>
+                                        <button
+                                            onClick={() => startConversation(user.id)}
+                                            className="flex flex-1 items-center gap-3 text-left min-w-0"
+                                        >
+                                            <div className="flex size-8 shrink-0 items-center justify-center rounded-full bg-indigo-50 text-indigo-700 text-xs font-semibold">
+                                                {getInitials(user.name)}
+                                            </div>
+                                            <div className="flex-1 min-w-0">
+                                                <p className="text-sm font-bold text-gray-900 truncate">{user.name}</p>
+                                                <p className="text-[10px] text-gray-500 truncate">@{user.username}</p>
+                                            </div>
+                                        </button>
+                                        <Link
+                                            href={route('profil.index', user.id)}
+                                            className="text-xs font-semibold text-[#2F3E8F] hover:underline shrink-0 px-2 py-1"
+                                        >
+                                            Profil
+                                        </Link>
+                                    </div>
                                 ))}
                             </div>
                         )}
@@ -236,15 +248,35 @@ export default function Pesan() {
                             {/* Chat header */}
                             <div className="flex items-center justify-between border-b border-gray-100 bg-white px-6 py-4">
                                 <div className="flex items-center gap-3">
-                                    <div className={`flex size-9 items-center justify-center rounded-xl text-white text-xs font-semibold ${
-                                        activeConversation.type === 'team' ? 'bg-indigo-600' : 'bg-[#2F3E8F]'
-                                    }`}>
-                                        {getInitials(activeConversation.title)}
-                                    </div>
+                                    {activeConversation.type === 'direct' && activeConversation.other_user_id ? (
+                                        <Link 
+                                            href={route('profil.index', activeConversation.other_user_id)}
+                                            className={`flex size-9 items-center justify-center rounded-xl text-white text-xs font-semibold hover:opacity-90 transition-opacity shrink-0 ${
+                                                activeConversation.type === 'team' ? 'bg-indigo-600' : 'bg-[#2F3E8F]'
+                                            }`}
+                                        >
+                                            {getInitials(activeConversation.title)}
+                                        </Link>
+                                    ) : (
+                                        <div className={`flex size-9 items-center justify-center rounded-xl text-white text-xs font-semibold shrink-0 ${
+                                            activeConversation.type === 'team' ? 'bg-indigo-600' : 'bg-[#2F3E8F]'
+                                        }`}>
+                                            {getInitials(activeConversation.title)}
+                                        </div>
+                                    )}
                                     <div>
-                                        <p className="text-sm font-bold text-gray-900">
-                                            {activeConversation.title}
-                                        </p>
+                                        {activeConversation.type === 'direct' && activeConversation.other_user_id ? (
+                                            <Link 
+                                                href={route('profil.index', activeConversation.other_user_id)}
+                                                className="text-sm font-bold text-gray-900 hover:underline block"
+                                            >
+                                                {activeConversation.title}
+                                            </Link>
+                                        ) : (
+                                            <p className="text-sm font-bold text-gray-900">
+                                                {activeConversation.title}
+                                            </p>
+                                        )}
                                         <p className="text-[10px] text-gray-500 flex items-center gap-1">
                                             {activeConversation.type === 'team' ? (
                                                 <><Users className="size-2.5" /> Grup Diskusi Tim</>
@@ -276,11 +308,11 @@ export default function Pesan() {
                                         return (
                                             <div
                                                 key={msg.id}
-                                                className={`flex ${isSelf ? 'justify-end' : 'justify-start'}`}
+                                                className={`flex ${isSelf ? 'justify-start' : 'justify-end'}`}
                                             >
                                                 <div
                                                     className={`max-w-[80%] ${
-                                                        isSelf ? 'items-end' : 'items-start'
+                                                        isSelf ? 'items-start' : 'items-end'
                                                     } flex flex-col gap-1`}
                                                 >
                                                     {showSender && (
@@ -291,8 +323,8 @@ export default function Pesan() {
                                                     <div
                                                         className={`rounded-2xl px-4 py-2.5 text-sm shadow-sm ${
                                                             isSelf
-                                                                ? 'bg-[#2F3E8F] text-white rounded-br-none'
-                                                                : 'bg-white border border-gray-200 text-gray-900 rounded-bl-none'
+                                                                ? 'bg-white border border-gray-200 text-gray-900 rounded-bl-none'
+                                                                : 'bg-[#2F3E8F] text-white rounded-br-none'
                                                         }`}
                                                     >
                                                         {msg.body}

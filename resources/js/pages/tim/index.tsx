@@ -189,14 +189,14 @@ export default function Tim({ activity, recruitment }: Props) {
                             {/* Inisiator Row */}
                             <div className={`flex items-center justify-between rounded-lg px-4 py-3 ${inisiatorIsLeader ? 'bg-[#2F3E8F]/5 border border-[#2F3E8F]/10' : 'bg-gray-50'}`}>
                                 <div className="flex items-center gap-3">
-                                    <div className="flex size-9 items-center justify-center rounded-full bg-indigo-600">
-                                        <span className="text-xs font-semibold text-white">
+                                    <Link href={route('profil.index', activity.creator_id)} className="flex size-9 items-center justify-center rounded-full bg-indigo-600 hover:opacity-90 transition-opacity text-white font-semibold">
+                                        <span className="text-xs">
                                             {activity.creator.name.substring(0, 2).toUpperCase()}
                                         </span>
-                                    </div>
+                                    </Link>
                                     <div>
                                         <div className="flex items-center gap-2">
-                                            <p className="text-sm font-medium text-gray-900">{activity.creator.name}</p>
+                                            <Link href={route('profil.index', activity.creator_id)} className="text-sm font-medium text-gray-900 hover:underline">{activity.creator.name}</Link>
                                             <span className="rounded-full bg-indigo-100 px-2 py-0.5 text-[10px] font-semibold text-indigo-700 uppercase tracking-wider">
                                                 Inisiator
                                             </span>
@@ -229,14 +229,14 @@ export default function Tim({ activity, recruitment }: Props) {
                                         className={`flex items-center justify-between rounded-lg px-4 py-3 ${isLeader ? 'bg-[#2F3E8F]/5 border border-[#2F3E8F]/10' : 'bg-gray-50'}`}
                                     >
                                         <div className="flex items-center gap-3">
-                                            <div className={`flex size-9 items-center justify-center rounded-full ${avatarColors[i % avatarColors.length]}`}>
-                                                <span className="text-xs font-semibold text-white">
+                                            <Link href={route('profil.index', app.applicant_id)} className={`flex size-9 items-center justify-center rounded-full ${avatarColors[i % avatarColors.length]} hover:opacity-90 transition-opacity text-white font-semibold`}>
+                                                <span className="text-xs">
                                                     {app.applicant.name.substring(0, 2).toUpperCase()}
                                                 </span>
-                                            </div>
+                                            </Link>
                                             <div>
                                                 <div className="flex items-center gap-2">
-                                                    <p className="text-sm font-medium text-gray-900">{app.applicant.name}</p>
+                                                    <Link href={route('profil.index', app.applicant_id)} className="text-sm font-medium text-gray-900 hover:underline">{app.applicant.name}</Link>
                                                     {isLeader && (
                                                         <span className="rounded-full bg-[#2F3E8F] px-2 py-0.5 text-[10px] font-semibold text-white uppercase tracking-wider">
                                                             Ketua Tim
@@ -316,13 +316,13 @@ export default function Tim({ activity, recruitment }: Props) {
                                         >
                                             <div className="flex items-start justify-between mb-3">
                                                 <div className="flex items-center gap-3">
-                                                    <div className={`flex size-9 items-center justify-center rounded-full ${avatarColors[(i + 3) % avatarColors.length]}`}>
-                                                        <span className="text-xs font-semibold text-white">
+                                                    <Link href={route('profil.index', req.applicant_id)} className={`flex size-9 items-center justify-center rounded-full ${avatarColors[(i + 3) % avatarColors.length]} hover:opacity-90 transition-opacity text-white font-semibold`}>
+                                                        <span className="text-xs">
                                                             {req.applicant.name.substring(0, 2).toUpperCase()}
                                                         </span>
-                                                    </div>
+                                                    </Link>
                                                     <div>
-                                                        <p className="text-sm font-medium text-gray-900">{req.applicant.name}</p>
+                                                        <Link href={route('profil.index', req.applicant_id)} className="text-sm font-medium text-gray-900 hover:underline block">{req.applicant.name}</Link>
                                                         <p className="text-xs font-medium text-[#2F3E8F]">{req.role}</p>
                                                     </div>
                                                 </div>

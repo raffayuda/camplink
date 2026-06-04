@@ -4,8 +4,8 @@ use App\Http\Controllers\ActivityController;
 use App\Http\Controllers\ActivityRegistrationController;
 use App\Http\Controllers\ActivityReportController;
 use App\Http\Controllers\ActivityReviewController;
-use App\Http\Controllers\AnnouncementController;
 use App\Http\Controllers\Admin\ExportController;
+use App\Http\Controllers\AnnouncementController;
 use App\Http\Controllers\BerandaController;
 use App\Http\Controllers\BookmarkController;
 use App\Http\Controllers\CertificateController;
@@ -15,6 +15,7 @@ use App\Http\Controllers\MessageController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\TeamController;
 use App\Http\Controllers\TeamLeaderController;
+use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -85,7 +86,7 @@ Route::middleware(['auth'])->group(function () {
     Route::get('/beranda', BerandaController::class)->name('beranda');
     Route::get('/kegiatan', [ActivityController::class, 'index'])->name('kegiatan.index');
     Route::get('/kegiatan/{kegiatan}', [ActivityController::class, 'show'])->name('kegiatan.show');
-    
+
     Route::get('/pengumuman', [AnnouncementController::class, 'index'])->name('pengumuman.index');
     Route::get('/pengumuman/{announcement}', [AnnouncementController::class, 'show'])->name('pengumuman.show');
 
@@ -101,9 +102,10 @@ Route::middleware(['auth'])->group(function () {
     Route::post('/pesan', [MessageController::class, 'store'])->name('pesan.store');
     Route::post('/pesan/mulai', [MessageController::class, 'start'])->name('pesan.start');
     Route::get('/pesan/users/search', [MessageController::class, 'searchUsers'])->name('pesan.search');
-    Route::get('/profil', function (Request $request) {
-        $user = $request->user()->loadCount(['activityRegistrations', 'teamApplications']);
-        $recentActivities = $request->user()->activityRegistrations()
+    Route::get('/profil/{user?}', function (Request $request, ?User $user = null) {
+        $resolvedUser = $user ?? $request->user();
+        $resolvedUser->loadCount(['activityRegistrations', 'teamApplications']);
+        $recentActivities = $resolvedUser->activityRegistrations()
             ->with('activity.category')
             ->latest('registered_at')
             ->take(5)
@@ -120,19 +122,23 @@ Route::middleware(['auth'])->group(function () {
 
         return Inertia::render('profil/index', [
             'profileData' => [
-                'name' => $user->name,
-                'email' => $user->email,
-                'role' => $user->role,
-                'bio' => $user->bio ?? 'Belum ada bio.',
-                'university' => $user->university ?? 'STT Terpadu Nurul Fikri',
-                'major' => $user->major ?? 'Teknik Informatika',
-                'semester' => $user->semester ?? '-',
-                'location' => $user->location ?? 'Jakarta, Indonesia',
-                'skills' => $user->skills ? array_map('trim', explode(',', $user->skills)) : [],
-                'interests' => $user->interests ? array_map('trim', explode(',', $user->interests)) : [],
+                'id' => $resolvedUser->id,
+                'name' => $resolvedUser->name,
+                'email' => $resolvedUser->email,
+                'role' => $resolvedUser->role,
+                'bio' => $resolvedUser->bio ?? 'Belum ada bio.',
+                'university' => $resolvedUser->university ?? 'STT Terpadu Nurul Fikri',
+                'major' => $resolvedUser->major ?? 'Teknik Informatika',
+                'semester' => $resolvedUser->semester ?? '-',
+                'location' => $resolvedUser->location ?? 'Jakarta, Indonesia',
+                'skills' => $resolvedUser->skills ? array_map('trim', explode(',', $resolvedUser->skills)) : [],
+                'interests' => $resolvedUser->interests ? array_map('trim', explode(',', $resolvedUser->interests)) : [],
+                'experience' => $resolvedUser->experience ?? [],
+                'education' => $resolvedUser->education ?? [],
+                'external_certificates' => $resolvedUser->external_certificates ?? [],
                 'stats' => [
-                    'events' => $user->activity_registrations_count,
-                    'teams' => $user->team_applications_count,
+                    'events' => $resolvedUser->activity_registrations_count,
+                    'teams' => $resolvedUser->team_applications_count,
                     'achievements' => 0,
                 ],
                 'events' => $recentActivities,

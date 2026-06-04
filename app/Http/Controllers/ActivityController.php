@@ -243,6 +243,17 @@ class ActivityController extends Controller
         $averageRating = $kegiatan->reviews()->avg('rating') ?: 0;
         $totalReviews = $kegiatan->reviews()->count();
 
+        $participants = $kegiatan->registrations()
+            ->with('user:id,name,email')
+            ->get()
+            ->map(function ($reg) {
+                return [
+                    'id' => $reg->user->id,
+                    'name' => $reg->user->name,
+                    'email' => $reg->user->email,
+                ];
+            });
+
         return Inertia::render('kegiatan/show', [
             'activity' => $kegiatan,
             'userApplication' => $userApplication,
@@ -250,6 +261,7 @@ class ActivityController extends Controller
             'isBookmarked' => $isBookmarked,
             'userReview' => $userReview,
             'userCertificate' => $userCertificate,
+            'participants' => $participants,
             'stats' => [
                 'averageRating' => round($averageRating, 1),
                 'totalReviews' => $totalReviews,

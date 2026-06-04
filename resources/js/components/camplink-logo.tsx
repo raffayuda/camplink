@@ -15,8 +15,7 @@ export default function CampLinkLogo({ className = '', textClassName = '', compa
                     <path d="M21 7L3 17" stroke="white" strokeWidth="2" strokeLinecap="round" />
                 </svg>
             </div>
-            <span className="hidden md:block text-lg font-bold">CampLink</span>
-            {!compact && <span className={`text-base font-semibold text-[#2F3E8F] truncate ${textClassName}`}>CampLink</span>}
+            {!compact && <span className={`text-lg font-bold text-gray-900 truncate ${textClassName}`}>CampLink</span>}
         </div>
     );
 }

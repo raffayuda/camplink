@@ -82,4 +82,37 @@ class InisiatorRoleTest extends TestCase
         $response->assertStatus(200);
         $response->assertInertia(fn ($page) => $page->component('kegiatan/buat'));
     }
+
+    public function test_admin_shares_pending_inisiators_count()
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $user1 = User::factory()->create(['role' => 'mahasiswa']);
+        $user2 = User::factory()->create(['role' => 'mahasiswa']);
+
+        InisiatorRequest::create([
+            'user_id' => $user1->id,
+            'proposal_path' => '/storage/test/prop1.pdf',
+            'ktm_path' => '/storage/test/ktm1.jpg',
+            'status' => 'pending',
+        ]);
+
+        InisiatorRequest::create([
+            'user_id' => $user2->id,
+            'proposal_path' => '/storage/test/prop2.pdf',
+            'ktm_path' => '/storage/test/ktm2.jpg',
+            'status' => 'approved',
+        ]);
+
+        $response = $this->actingAs($admin)->get(route('dashboard'));
+
+        $response->assertStatus(200);
+        $response->assertInertia(fn ($page) => $page
+            ->where('auth.user.pending_inisiators_count', 1)
+        );
+
+        $responseNonAdmin = $this->actingAs($user1)->get(route('dashboard'));
+        $responseNonAdmin->assertInertia(fn ($page) => $page
+            ->where('auth.user.pending_inisiators_count', 0)
+        );
+    }
 }
