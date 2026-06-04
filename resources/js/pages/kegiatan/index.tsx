@@ -1,4 +1,5 @@
 import CampLinkLayout from '@/layouts/camplink-layout';
+import { InisiatorRequestModal } from '@/components/inisiator-request-modal';
 import { type SharedData } from '@/types';
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import { 
@@ -68,7 +69,7 @@ interface Filters {
     time?: string;
     sort?: string;
     view?: 'card' | 'table' | 'calendar';
-    tab?: 'all' | 'saved';
+    tab?: 'all' | 'saved' | 'mine';
 }
 
 interface Props {
@@ -103,7 +104,7 @@ export default function Kegiatan({ activities, categories, filters = {} }: Props
     
     // View state
     const [viewMode, setViewMode] = useState<'card' | 'table' | 'calendar'>(filters.view || 'card');
-    const [activeTab, setActiveTab] = useState<'all' | 'saved'>(filters.tab || 'all');
+    const [activeTab, setActiveTab] = useState<'all' | 'saved' | 'mine'>(filters.tab || 'all');
     
     // Filter states
     const [selectedCategories, setSelectedCategories] = useState<string[]>(
@@ -201,13 +202,17 @@ export default function Kegiatan({ activities, categories, filters = {} }: Props
                         <p className="mt-1 text-sm text-gray-500">Temukan dan kelola agenda kegiatan kampus STT-NF.</p>
                     </div>
                     <div className="flex items-center gap-2">
-                        <Link 
-                            href="/kegiatan/buat"
-                            className="inline-flex items-center gap-2 rounded-xl bg-[#2F3E8F] px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-[#243070] transition-all"
-                        >
-                            <Plus className="size-4" />
-                            Buat Kegiatan
-                        </Link>
+                        {auth.user?.role === 'mahasiswa' ? (
+                            <InisiatorRequestModal />
+                        ) : (
+                            <Link 
+                                href="/kegiatan/buat"
+                                className="inline-flex items-center gap-2 rounded-xl bg-[#2F3E8F] px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-[#243070] transition-all"
+                            >
+                                <Plus className="size-4" />
+                                Buat Kegiatan
+                            </Link>
+                        )}
                     </div>
                 </div>
 
@@ -235,6 +240,19 @@ export default function Kegiatan({ activities, categories, filters = {} }: Props
                             >
                                 <Bookmark className={`size-4 ${activeTab === 'saved' ? 'fill-[#2F3E8F]' : ''}`} />
                                 Tersimpan
+                            </button>
+                        )}
+                        {(auth.user?.role === 'inisiator' || auth.user?.role === 'admin') && (
+                            <button
+                                onClick={() => setActiveTab('mine')}
+                                className={`px-4 py-3 text-sm font-bold border-b-2 transition-colors flex items-center gap-2 ${
+                                    activeTab === 'mine' 
+                                    ? 'border-[#2F3E8F] text-[#2F3E8F]' 
+                                    : 'border-transparent text-gray-400 hover:text-gray-600 hover:border-gray-200'
+                                }`}
+                            >
+                                <List className="size-4" />
+                                Kegiatan Saya
                             </button>
                         )}
                     </div>

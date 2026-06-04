@@ -47,6 +47,7 @@ class HandleInertiaRequests extends Middleware
                 'user' => $request->user() ? array_merge($request->user()->toArray(), [
                     'notifications' => $request->user()->unreadNotifications()->take(5)->get(),
                     'unread_notifications_count' => $request->user()->unreadNotifications()->count(),
+                    'inisiator_request' => $request->user()->inisiatorRequest,
                 ]) : null,
             ],
             'ziggy' => fn (): array => [

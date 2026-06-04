@@ -9,6 +9,7 @@ class Announcement extends Model
 {
     protected $fillable = [
         'title',
+        'thumbnail_url',
         'content',
         'type',
         'activity_id',

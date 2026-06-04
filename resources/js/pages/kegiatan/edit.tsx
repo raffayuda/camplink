@@ -23,6 +23,7 @@ interface Activity {
     poster_url: string | null;
     is_team_based: boolean;
     has_participants: boolean;
+    team_leader_id: number | null;
 }
 
 interface Props {
@@ -141,6 +142,22 @@ export default function EditKegiatan({ activity, categories }: Props) {
                                 <span className="text-sm font-medium text-gray-700">Terima Peserta Umum</span>
                             </div>
                         </label>
+                        
+                        {data.is_team_based && (
+                            <div className="mt-2">
+                                <label className="mb-1 block text-sm font-medium text-gray-700">
+                                    ID Ketua Tim
+                                </label>
+                                <input
+                                    type="number"
+                                    placeholder="Masukkan ID Ketua Tim"
+                                    value={data.team_leader_id}
+                                    onChange={(e) => setData('team_leader_id', e.target.value)}
+                                    className={`w-full rounded-lg border ${errors.team_leader_id ? 'border-red-500' : 'border-gray-200'} px-3.5 py-2.5 text-sm text-gray-900 placeholder-gray-400 focus:border-[#2F3E8F] focus:outline-none focus:ring-1 focus:ring-[#2F3E8F]`}
+                                />
+                                {errors.team_leader_id && <p className="mt-1 text-xs text-red-500">{errors.team_leader_id}</p>}
+                            </div>
+                        )}
                     </div>
 
                     {/* Description */}

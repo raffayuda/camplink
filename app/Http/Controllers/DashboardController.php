@@ -8,6 +8,7 @@ use App\Models\ActivityReport;
 use App\Models\ActivityReview;
 use App\Models\Announcement;
 use App\Models\Category;
+use App\Models\InisiatorRequest;
 use App\Models\TeamApplication;
 use App\Models\TeamRecruitment;
 use App\Models\User;
@@ -33,6 +34,7 @@ class DashboardController extends Controller
                     'totalTeams' => TeamRecruitment::count(),
                     'totalRegistrations' => ActivityRegistration::count(),
                     'totalReports' => ActivityReport::where('status', 'pending')->count(),
+                    'pendingInisiators' => InisiatorRequest::where('status', 'pending')->count(),
                     'users' => User::select('id', 'name', 'email', 'role', 'is_active', 'created_at')
                         ->latest()
                         ->get(),
@@ -219,35 +221,6 @@ class DashboardController extends Controller
         $user->update($request->only('role'));
 
         return back()->with('success', "Role pengguna {$user->name} berhasil diperbarui.");
-    }
-
-    /**
-     * Store announcement.
-     */
-    public function storeAnnouncement(Request $request): RedirectResponse
-    {
-        $validated = $request->validate([
-            'title' => 'required|string|max:200',
-            'content' => 'required|string',
-            'type' => 'required|in:general,activity',
-            'activity_id' => 'nullable|exists:activities,id',
-        ]);
-
-        $validated['creator_id'] = auth()->id();
-
-        Announcement::create($validated);
-
-        return back()->with('success', 'Pengumuman berhasil diterbitkan.');
-    }
-
-    /**
-     * Delete announcement.
-     */
-    public function deleteAnnouncement(Announcement $announcement): RedirectResponse
-    {
-        $announcement->delete();
-
-        return back()->with('success', 'Pengumuman berhasil dihapus.');
     }
 
     /**

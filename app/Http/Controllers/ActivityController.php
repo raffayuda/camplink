@@ -6,9 +6,12 @@ use App\Http\Requests\StoreActivityRequest;
 use App\Models\Activity;
 use App\Models\ActivityRegistration;
 use App\Models\Category;
+use App\Models\User;
+use App\Notifications\NewActivityPublished;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -19,12 +22,14 @@ class ActivityController extends Controller
     {
         $query = Activity::with(['category', 'recruitment', 'creator']);
 
-        // Tab Filter: All or Saved
+        // Tab Filter: All, Saved, or Mine
         $tab = $request->input('tab', 'all');
         if ($tab === 'saved' && auth()->check()) {
             $query->whereHas('bookmarks', function ($q) {
                 $q->where('user_id', auth()->id());
             });
+        } elseif ($tab === 'mine' && auth()->check()) {
+            $query->where('creator_id', auth()->id());
         } else {
             $query->where('status', 'active');
         }
@@ -90,6 +95,12 @@ class ActivityController extends Controller
 
     public function create(): Response
     {
+        if (! auth()->user()->isAdmin() && ! auth()->user()->isInisiator()) {
+            return Inertia::render('inisiator/request', [
+                'error' => 'Anda harus menjadi inisiator untuk membuat kegiatan.',
+            ]);
+        }
+
         $categories = Category::all();
 
         return Inertia::render('kegiatan/buat', [
@@ -101,6 +112,10 @@ class ActivityController extends Controller
     {
         // Allow creator or admin
         if (auth()->id() !== $activity->creator_id && ! auth()->user()->isAdmin()) {
+            abort(403);
+        }
+
+        if (! auth()->user()->isAdmin() && ! auth()->user()->isInisiator()) {
             abort(403);
         }
 
@@ -135,6 +150,7 @@ class ActivityController extends Controller
             'contact' => $validated['contact'] ?? null,
             'is_team_based' => $request->boolean('is_team_based'),
             'has_participants' => $request->boolean('has_participants', true),
+            'team_leader_id' => $validated['team_leader_id'] ?? null,
         ];
 
         if ($request->hasFile('poster')) {
@@ -163,7 +179,7 @@ class ActivityController extends Controller
             $posterUrl = Storage::url($path);
         }
 
-        Activity::create([
+        $activity = Activity::create([
             'title' => $validated['title'],
             'description' => $validated['description'],
             'requirements' => $validated['requirements'] ?? null,
@@ -180,7 +196,12 @@ class ActivityController extends Controller
             'status' => 'active',
             'is_team_based' => $request->boolean('is_team_based'),
             'has_participants' => $request->boolean('has_participants', true),
+            'team_leader_id' => $validated['team_leader_id'] ?? null,
         ]);
+
+        // Notify all users about the new activity
+        $users = User::all();
+        Notification::send($users, new NewActivityPublished($activity));
 
         return redirect()->route('kegiatan.index')->with('success', 'Kegiatan berhasil dibuat.');
     }

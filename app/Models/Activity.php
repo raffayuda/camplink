@@ -27,6 +27,7 @@ class Activity extends Model
         'is_team_based',
         'has_participants',
         'is_verified',
+        'team_leader_id',
     ];
 
     protected function casts(): array
@@ -50,6 +51,11 @@ class Activity extends Model
     public function creator(): BelongsTo
     {
         return $this->belongsTo(User::class, 'creator_id');
+    }
+
+    public function teamLeader(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'team_leader_id');
     }
 
     public function registrations(): HasMany

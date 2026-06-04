@@ -5,8 +5,12 @@ namespace App\Http\Controllers;
 use App\Models\Activity;
 use App\Models\ActivityRegistration;
 use App\Models\Certificate;
+use App\Models\User;
+use App\Notifications\AdminCertificateAlert;
+use App\Notifications\CertificateUploaded;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Inertia\Inertia;
@@ -86,16 +90,29 @@ class CertificateController extends Controller
 
                         $certificate->update(['file_url' => $fileUrl]);
                     } else {
-                        Certificate::create([
+                        $certificate = Certificate::create([
                             'activity_id' => $activity->id,
                             'user_id' => $userId,
                             'file_url' => $fileUrl,
                             'certificate_code' => strtoupper(Str::random(10)),
                         ]);
                     }
+
+                    // Notify User
+                    $participant = User::find($userId);
+                    if ($participant) {
+                        $participant->notify(new CertificateUploaded($certificate));
+                    }
+
                     $uploadedCount++;
                 }
             }
+        }
+
+        if ($uploadedCount > 0) {
+            // Notify Admins
+            $admins = User::where('role', 'admin')->get();
+            Notification::send($admins, new AdminCertificateAlert($activity, $uploadedCount));
         }
 
         return back()->with('success', "Berhasil mengunggah {$uploadedCount} sertifikat.");

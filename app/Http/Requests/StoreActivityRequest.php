@@ -12,7 +12,7 @@ class StoreActivityRequest extends FormRequest
      */
     public function authorize(): bool
     {
-        return true;
+        return $this->user()->isAdmin() || $this->user()->isInisiator();
     }
 
     /**
@@ -37,6 +37,7 @@ class StoreActivityRequest extends FormRequest
             'poster' => ['nullable', 'image', 'mimes:jpeg,png,jpg', 'max:2048'],
             'is_team_based' => ['nullable', 'boolean'],
             'has_participants' => ['nullable', 'boolean'],
+            'team_leader_id' => ['nullable', 'exists:users,id'],
         ];
     }
 
